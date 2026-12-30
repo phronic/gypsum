@@ -1,0 +1,14 @@
+[build-system]
+requires = ["setuptools>=61.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "gypsum"
+version = "6.0.0"
+description = "Gypsum 6: single-pass fused-Triton scale-free PyTorch optimizer"
+readme = "README.md"
+requires-python = ">=3.10"
+dependencies = ["torch>=2.4"]
+
+[tool.setuptools.packages.find]
+include = ["gypsum6*"]
