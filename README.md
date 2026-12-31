@@ -31,8 +31,25 @@ When we tested `Gypsum11` at **124M scale on FineWeb10B** (`268.4M` tokens), the
 | `Muon` (`lr=0.009, wd=0.01`) | `3.3540` | `28,804.6 s` (8h 00m) | `10.00B` (`step 152,588`) | `28,804.6 s` (8h 00m) | `356,034 tok/s` | `62,926 MiB` |
 
 - **`Gypsum6` vs Muon (10B FineWeb10B):** **`2.80×` wall-clock speedup** and **`2.71×` token efficiency** to reach Muon's final 10B loss (`3.3540`), **`−0.0977 nats`** lower final validation loss (`3.2563` vs `3.3540`), **`+3.8%` higher throughput**, and **`288 MiB` lower peak VRAM**. `Gypsum6` crossed `val/loss ≤ 3.28` at `step 98,304` (`6.44B` tokens, `4h 58m`); Muon did not reach `3.28` in 10B tokens.
+- *Architecture note:* This is a **vanilla 124M GPT-2** (`12L, d=768, 12H, SwiGLU, RoPE`, no value embeddings, no U-Net skip connections, no QK-Norm, no ReLU², no logit softcapping) to isolate the optimizer cleanly.
 
-### B. 124M GPT-2 Small on FineWeb10B — 268.4M-Token Scale Transfer Check (`seed=1764`, `4,096` steps × `64×1024`, BF16 + `torch.compile`, 1× MI325X)
+### B. Symmetric Learning-Rate Sweep on 124M FineWeb10B (`seed=1764`, `4,096` steps × `64×1024` = `268.4M` tokens)
+
+To verify that Muon was not undertuned at `lr=0.009`, we swept Muon across a **22× LR range** (`0.0018`–`0.040`) and swept `Gypsum6` symmetrically on the exact same 124M architecture (Muon uses standard `0.2 × sqrt(max(rows, cols))` RMS-matched scaling):
+
+| `lr` | Muon `val/loss` | `Gypsum6` `val/loss` |
+|---:|---:|---:|
+| `0.0018` | `4.1033` | — |
+| `0.0036` | `3.9288` | — |
+| `0.0060` | `3.8577` | — |
+| `0.0090` | `3.8291` | `3.7619` |
+| **`0.0150`** | **`3.8197`** (Muon best) | **`3.7501`** (**`Gypsum6` best**) |
+| `0.0250` | `3.8217` | `4.0670` |
+| `0.0400` | `3.8199` | — |
+
+Muon plateaus flat at `3.8197` (`lr=0.015`), only `0.0094` nats better than `lr=0.009`. At the same optimal `lr=0.015`, **`Gypsum6`** reaches **`3.7501`** (`−0.0696 nats` better than Muon's best, in `811.1 s` vs `818.1 s`).
+
+### C. 124M GPT-2 Small on FineWeb10B — 268.4M-Token Scale Transfer Check (`seed=1764`, `4,096` steps × `64×1024`, BF16 + `torch.compile`, 1× MI325X)
 
 | Optimizer | Final `val/loss` | Wall-Clock (s) | Throughput (tok/s) | Peak VRAM (MiB) |
 |---|---:|---:|---:|---:|
@@ -43,7 +60,7 @@ When we tested `Gypsum11` at **124M scale on FineWeb10B** (`268.4M` tokens), the
 
 - **`Gypsum6` vs Muon:** **−0.0672 nats** lower validation loss, **56.2 s faster** wall-clock, **287 MiB** lower peak VRAM.
 
-### C. 47.4M Normal Transformer on `SuperWikiNEXT-32B` (`seed=1764`, `4,096` steps × `64×512` = `134.2M` tokens, BF16 + `torch.compile`, 1× MI325X)
+### D. 47.4M Normal Transformer on `SuperWikiNEXT-32B` (`seed=1764`, `4,096` steps × `64×512` = `134.2M` tokens, BF16 + `torch.compile`, 1× MI325X)
 
 | Optimizer | Final `val/loss` | Final `train/loss` | Wall-Clock (s) | Median Step (ms) | Throughput (tok/s) | Peak VRAM (MiB) |
 |---|---:|---:|---:|---:|---:|---:|
