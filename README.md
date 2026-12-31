@@ -23,7 +23,16 @@ When we tested `Gypsum11` at **124M scale on FineWeb10B** (`268.4M` tokens), the
 
 ## 2. Empirical Proof (End-to-End LLM Pretraining)
 
-### A. 124M GPT-2 Small on FineWeb10B (`seed=1764`, `4,096` steps × `64×1024` = `268.4M` tokens, BF16 + `torch.compile`, 1× MI325X)
+### A. 124M GPT-2 Small on FineWeb10B — Full 10.0B Tokens (`seed=1764`, `152,588` steps × `64×1024`, BF16 + `torch.compile`, 1× MI325X)
+
+| Optimizer | Final `val/loss` @ 10B tok | Time to Muon's 10B Loss (`3.3540`) | Tokens to `3.3540` | Full 10B Wall-Clock | Throughput | Peak VRAM |
+|---|---:|---:|---:|---:|---:|---:|
+| **`Gypsum6`** | **`3.2563`** (best `3.2555`) | **`10,278.8 s`** (2h 51m) | **`3.69B`** (`step 56,320`) | **`27,750.7 s`** (7h 42m) | **`369,439 tok/s`** | **`62,638 MiB`** |
+| `Muon` (`lr=0.009, wd=0.01`) | `3.3540` | `28,804.6 s` (8h 00m) | `10.00B` (`step 152,588`) | `28,804.6 s` (8h 00m) | `356,034 tok/s` | `62,926 MiB` |
+
+- **`Gypsum6` vs Muon (10B FineWeb10B):** **`2.80×` wall-clock speedup** and **`2.71×` token efficiency** to reach Muon's final 10B loss (`3.3540`), **`−0.0977 nats`** lower final validation loss (`3.2563` vs `3.3540`), **`+3.8%` higher throughput**, and **`288 MiB` lower peak VRAM**. `Gypsum6` crossed `val/loss ≤ 3.28` at `step 98,304` (`6.44B` tokens, `4h 58m`); Muon did not reach `3.28` in 10B tokens.
+
+### B. 124M GPT-2 Small on FineWeb10B — 268.4M-Token Scale Transfer Check (`seed=1764`, `4,096` steps × `64×1024`, BF16 + `torch.compile`, 1× MI325X)
 
 | Optimizer | Final `val/loss` | Wall-Clock (s) | Throughput (tok/s) | Peak VRAM (MiB) |
 |---|---:|---:|---:|---:|
@@ -34,7 +43,7 @@ When we tested `Gypsum11` at **124M scale on FineWeb10B** (`268.4M` tokens), the
 
 - **`Gypsum6` vs Muon:** **−0.0672 nats** lower validation loss, **56.2 s faster** wall-clock, **287 MiB** lower peak VRAM.
 
-### B. 47.4M Normal Transformer on `SuperWikiNEXT-32B` (`seed=1764`, `4,096` steps × `64×512` = `134.2M` tokens, BF16 + `torch.compile`, 1× MI325X)
+### C. 47.4M Normal Transformer on `SuperWikiNEXT-32B` (`seed=1764`, `4,096` steps × `64×512` = `134.2M` tokens, BF16 + `torch.compile`, 1× MI325X)
 
 | Optimizer | Final `val/loss` | Final `train/loss` | Wall-Clock (s) | Median Step (ms) | Throughput (tok/s) | Peak VRAM (MiB) |
 |---|---:|---:|---:|---:|---:|---:|
